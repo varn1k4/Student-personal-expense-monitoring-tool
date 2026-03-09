@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Expense Monitoring Tool</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial;
+}
+
+body{
+background:#f4f4f4;
+}
+
+nav{
+display:flex;
+justify-content:space-between;
+padding:20px 8%;
+background:white;
+}
+
+.logo{
+font-size:24px;
+font-weight:bold;
+}
+
+.nav-links a{
+margin-left:20px;
+text-decoration:none;
+color:black;
+}
+
+.hero{
+display:flex;
+justify-content:space-between;
+padding:60px 8%;
+background:white;
+}
+
+.hero h1{
+font-size:50px;
+}
+
+.btn{
+padding:10px 18px;
+background:black;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+.btn:hover{
+background:#ff3c1f;
+}
+
+.form-section{
+display:none;
+padding:40px;
+}
+
+.form-box{
+background:white;
+padding:30px;
+max-width:350px;
+margin:auto;
+border-radius:10px;
+}
+
+.form-box input{
+width:100%;
+padding:10px;
+margin:10px 0;
+border:1px solid #ccc;
+}
+
+.dashboard{
+display:none;
+padding:40px 8%;
+}
+
+.expense-form{
+margin-top:20px;
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+}
+
+.expense-form input,select{
+padding:10px;
+border:1px solid #ccc;
+}
+
+table{
+width:100%;
+margin-top:20px;
+border-collapse:collapse;
+background:white;
+}
+
+th,td{
+padding:10px;
+border-bottom:1px solid #eee;
+text-align:center;
+}
+
+th{
+background:black;
+color:white;
+}
+
+.total{
+margin-top:15px;
+font-weight:bold;
+}
+
+.chartBox{
+width:400px;
+margin-top:30px;
+}
+
+</style>
+</head>
+
+<body>
+
+<nav>
+<div class="logo">ExpenseLab</div>
+
+<div class="nav-links">
+<a href="#" onclick="showLogin()">Login</a>
+<a href="#" onclick="showSignup()">Signup</a>
+</div>
+</nav>
+
+<section class="hero" id="home">
+<h1>Student Expense Tracker</h1>
+<button class="btn" onclick="showSignup()">Get Started</button>
+</section>
+
+<!-- SIGNUP -->
+
+<section class="form-section" id="signupSection">
+<div class="form-box">
+
+<h2>Create Account</h2>
+
+<input type="text" id="signupUser" placeholder="Username">
+<input type="password" id="signupPass" placeholder="Password">
+
+<button class="btn" onclick="signup()">Signup</button>
+
+</div>
+</section>
+
+<!-- LOGIN -->
+
+<section class="form-section" id="loginSection">
+<div class="form-box">
+
+<h2>Login</h2>
+
+<input type="text" id="loginUser" placeholder="Username">
+<input type="password" id="loginPass" placeholder="Password">
+
+<button class="btn" onclick="login()">Login</button>
+
+</div>
+</section>
+
+<!-- DASHBOARD -->
+
+<section class="dashboard" id="dashboard">
+
+<h2>Dashboard</h2>
+
+<button class="btn" onclick="logout()">Logout</button>
+
+<br><br>
+
+<!-- ADD MONEY -->
+
+<div class="expense-form">
+
+<input type="number" id="addMoneyInput" placeholder="Add Money">
+
+<button class="btn" onclick="addMoney()">Add Money</button>
+
+</div>
+
+<div class="total">
+Budget: ₹ <span id="budget">0</span>
+</div>
+
+<!-- ADD EXPENSE -->
+
+<div class="expense-form">
+
+<input type="text" id="title" placeholder="Title">
+
+<input type="number" id="amount" placeholder="Amount">
+
+<select id="category">
+<option>Food</option>
+<option>Transport</option>
+<option>Shopping</option>
+<option>Other</option>
+</select>
+
+<button class="btn" onclick="addExpense()">Add Expense</button>
+
+<button class="btn" onclick="sortExpenses()">Sort</button>
+
+<button class="btn" onclick="exportExcel()">Save Excel</button>
+
+</div>
+
+<input type="text" id="search" placeholder="Search..." onkeyup="searchExpense()">
+
+<table>
+
+<thead>
+<tr>
+<th>ID</th>
+<th>Title</th>
+<th>Amount</th>
+<th>Category</th>
+<th>Date</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="expenseList"></tbody>
+
+</table>
+
+<div class="total">
+Total Expense: ₹ <span id="total">0</span>
+</div>
+
+<div class="total">
+Remaining Balance: ₹ <span id="remaining">0</span>
+</div>
+
+<div class="chartBox">
+<canvas id="expenseChart"></canvas>
+</div>
+
+</section>
+
+<script>
+
+let users = JSON.parse(localStorage.getItem("users")) || [];
+let currentUser=null;
+
+let expenses=[];
+let budget=0;
+
+let chart;
+
+/* NAVIGATION */
+
+function showSignup(){
+home.style.display="none";
+signupSection.style.display="block";
+}
+
+function showLogin(){
+home.style.display="none";
+loginSection.style.display="block";
+}
+
+/* SIGNUP */
+
+function signup(){
+
+let u=signupUser.value;
+let p=signupPass.value;
+
+let exists=users.find(x=>x.u===u);
+
+if(exists){
+alert("Username already exists");
+return;
+}
+
+users.push({u,p});
+localStorage.setItem("users",JSON.stringify(users));
+
+alert("Account created");
+showLogin();
+}
+
+/* LOGIN */
+
+function login(){
+
+let u=loginUser.value;
+let p=loginPass.value;
+
+let user=users.find(x=>x.u===u && x.p===p);
+
+if(user){
+
+currentUser=u;
+
+expenses=JSON.parse(localStorage.getItem("expenses_"+u)) || [];
+budget=parseFloat(localStorage.getItem("budget_"+u)) || 0;
+
+loginSection.style.display="none";
+dashboard.style.display="block";
+
+render();
+
+}else{
+alert("Invalid login");
+}
+
+}
+
+/* LOGOUT */
+
+function logout(){
+location.reload();
+}
+
+/* ADD MONEY */
+
+function addMoney(){
+
+let m=parseFloat(addMoneyInput.value);
+
+if(isNaN(m) || m<=0){
+alert("Enter valid amount");
+return;
+}
+
+budget+=m;
+
+localStorage.setItem("budget_"+currentUser,budget);
+
+render();
+
+}
+
+/* ADD EXPENSE */
+
+function addExpense(){
+
+let id=Date.now();
+
+let t=title.value;
+let a=parseFloat(amount.value);
+let c=category.value;
+let d=new Date().toLocaleString();
+
+expenses.push({id,t,a,c,d});
+
+localStorage.setItem("expenses_"+currentUser,JSON.stringify(expenses));
+
+render();
+
+}
+
+/* RENDER */
+
+function render(list=expenses){
+
+expenseList.innerHTML="";
+
+let total=0;
+
+let food=0,transport=0,shopping=0,other=0;
+
+list.forEach(e=>{
+
+total+=e.a;
+
+if(e.c==="Food") food+=e.a;
+if(e.c==="Transport") transport+=e.a;
+if(e.c==="Shopping") shopping+=e.a;
+if(e.c==="Other") other+=e.a;
+
+expenseList.innerHTML+=`
+<tr>
+<td>${e.id}</td>
+<td>${e.t}</td>
+<td>${e.a}</td>
+<td>${e.c}</td>
+<td>${e.d}</td>
+<td><button onclick="deleteExpense(${e.id})">Delete</button></td>
+</tr>
+`;
+
+});
+
+document.getElementById("total").innerText=total;
+document.getElementById("budget").innerText=budget;
+
+let remaining=budget-total;
+
+document.getElementById("remaining").innerText=remaining;
+
+/* PIE CHART */
+
+let data=[food,transport,shopping,other];
+
+if(chart) chart.destroy();
+
+chart=new Chart(document.getElementById("expenseChart"),{
+type:"pie",
+data:{
+labels:["Food","Transport","Shopping","Other"],
+datasets:[{
+data:data
+}]
+}
+});
+
+}
+
+/* DELETE */
+
+function deleteExpense(id){
+
+expenses=expenses.filter(e=>e.id!==id);
+
+localStorage.setItem("expenses_"+currentUser,JSON.stringify(expenses));
+
+render();
+
+}
+
+/* SEARCH */
+
+function searchExpense(){
+
+let s=search.value.toLowerCase();
+
+let filtered=expenses.filter(e=>e.t.toLowerCase().includes(s));
+
+render(filtered);
+
+}
+
+/* BUBBLE SORT */
+
+function sortExpenses(){
+
+for(let i=0;i<expenses.length-1;i++){
+
+for(let j=0;j<expenses.length-i-1;j++){
+
+if(expenses[j].a>expenses[j+1].a){
+
+let temp=expenses[j];
+expenses[j]=expenses[j+1];
+expenses[j+1]=temp;
+
+}
+
+}
+
+}
+
+localStorage.setItem("expenses_"+currentUser,JSON.stringify(expenses));
+
+render();
+
+}
+
+/* EXPORT EXCEL */
+
+function exportExcel(){
+
+let csv="ID,Title,Amount,Category,Date\n";
+
+expenses.forEach(e=>{
+csv+=e.id+","+e.t+","+e.a+","+e.c+","+e.d+"\n";
+});
+
+let blob=new Blob([csv],{type:"text/csv"});
+
+let a=document.createElement("a");
+
+a.href=URL.createObjectURL(blob);
+
+a.download=currentUser+"_expenses.csv";
+
+a.click();
+
+}
+
+</script>
+
+</body>
+</html>
