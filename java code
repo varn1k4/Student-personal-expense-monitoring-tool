@@ -1,0 +1,269 @@
+import java.util.*;
+import java.io.*;
+
+class Expense {
+    int id;
+    String title;
+    double amount;
+    String category;
+    String date;
+
+    Expense(int id, String title, double amount, String category, String date) {
+        this.id = id;
+        this.title = title;
+        this.amount = amount; 
+        this.category = category;
+32        this.date = date;
+    }
+}
+
+class User {
+    String username;
+    String password;
+    double budget;
+    ArrayList<Expense> expenses;
+
+    User(String username, String password) {
+        this.username = username;
+        this.password = password;
+        this.budget = 0;
+        expenses = new ArrayList<>();
+    }
+}
+
+public class ExpenseTracker {
+
+    static Scanner sc = new Scanner(System.in);
+    static ArrayList<User> users = new ArrayList<>();
+    static User currentUser = null;
+
+    public static void main(String[] args) {
+
+        while (true) {
+
+            System.out.println("\n1 Signup");
+            System.out.println("2 Login");
+            System.out.println("3 Exit");
+
+            int choice = sc.nextInt();
+
+            if (choice == 1)
+                signup();
+            else if (choice == 2)
+                login();
+            else
+                break;
+        }
+    }
+
+    static void signup() {
+
+        System.out.print("Enter username: ");
+        String u = sc.next();
+
+        for (User user : users) {
+            if (user.username.equals(u)) {
+                System.out.println("Username already exists!");
+                return;
+            }
+        }
+
+        System.out.print("Enter password: ");
+        String p = sc.next();
+
+        users.add(new User(u, p));
+
+        System.out.println("Account created successfully.");
+    }
+
+    static void login() {
+
+        System.out.print("Username: ");
+        String u = sc.next();
+
+        System.out.print("Password: ");
+        String p = sc.next();
+
+        for (User user : users) {
+
+            if (user.username.equals(u) && user.password.equals(p)) {
+                currentUser = user;
+                dashboard();
+                return;
+            }
+        }
+
+        System.out.println("Invalid login!");
+    }
+
+    static void dashboard() {
+
+        while (true) {
+
+            System.out.println("\n--- DASHBOARD ---");
+            System.out.println("1 Add Money");
+            System.out.println("2 Add Expense");
+            System.out.println("3 View Expenses");
+            System.out.println("4 Delete Expense");
+            System.out.println("5 Search Expense");
+            System.out.println("6 Sort Expenses");
+            System.out.println("7 Export to Excel");
+            System.out.println("8 Logout");
+
+            int choice = sc.nextInt();
+
+            switch (choice) {
+
+                case 1:
+                    addMoney();
+                    break;
+
+                case 2:
+                    addExpense();
+                    break;
+
+                case 3:
+                    displayExpenses();
+                    break;
+
+                case 4:
+                    deleteExpense();
+                    break;
+
+                case 5:
+                    searchExpense();
+                    break;
+
+                case 6:
+                    sortExpenses();
+                    break;
+
+                case 7:
+                    exportExcel();
+                    break;
+
+                case 8:
+                    return;
+            }
+        }
+    }
+
+    static void addMoney() {
+
+        System.out.print("Enter amount to add: ");
+        double money = sc.nextDouble();
+
+        currentUser.budget += money;
+
+        System.out.println("Money added. Budget = " + currentUser.budget);
+    }
+
+    static void addExpense() {
+
+        System.out.print("Title: ");
+        String title = sc.next();
+
+        System.out.print("Amount: ");
+        double amount = sc.nextDouble();
+
+        System.out.print("Category: ");
+        String category = sc.next();
+
+        String date = new Date().toString();
+
+        int id = currentUser.expenses.size() + 1;
+
+        currentUser.expenses.add(new Expense(id, title, amount, category, date));
+
+        System.out.println("Expense added.");
+    }
+
+    static void displayExpenses() {
+
+        double total = 0;
+
+        System.out.println("\nID  Title  Amount  Category  Date");
+
+        for (Expense e : currentUser.expenses) {
+
+            System.out.println(e.id + " " + e.title + " " + e.amount + " " + e.category + " " + e.date);
+
+            total += e.amount;
+        }
+
+        System.out.println("Total Expense: " + total);
+
+        System.out.println("Remaining Balance: " + (currentUser.budget - total));
+    }
+
+    static void deleteExpense() {
+
+        System.out.print("Enter ID to delete: ");
+        int id = sc.nextInt();
+
+        currentUser.expenses.removeIf(e -> e.id == id);
+
+        System.out.println("Expense deleted.");
+    }
+
+    static void searchExpense() {
+
+        System.out.print("Enter title to search: ");
+        String search = sc.next();
+
+        for (Expense e : currentUser.expenses) {
+
+            if (e.title.equalsIgnoreCase(search)) {
+
+                System.out.println(e.id + " " + e.title + " " + e.amount + " " + e.category);
+            }
+        }
+    }
+
+    /* Bubble Sort */
+
+    static void sortExpenses() {
+
+        ArrayList<Expense> list = currentUser.expenses;
+
+        for (int i = 0; i < list.size() - 1; i++) {
+
+            for (int j = 0; j < list.size() - i - 1; j++) {
+
+                if (list.get(j).amount > list.get(j + 1).amount) {
+
+                    Expense temp = list.get(j);
+
+                    list.set(j, list.get(j + 1));
+
+                    list.set(j + 1, temp);
+                }
+            }
+        }
+
+        System.out.println("Expenses sorted by amount.");
+    }
+
+    static void exportExcel() {
+
+        try {
+
+            FileWriter fw = new FileWriter(currentUser.username + "_expenses.csv");
+
+            fw.write("ID,Title,Amount,Category,Date\n");
+
+            for (Expense e : currentUser.expenses) {
+
+                fw.write(e.id + "," + e.title + "," + e.amount + "," + e.category + "," + e.date + "\n");
+            }
+
+            fw.close();
+
+            System.out.println("File saved as " + currentUser.username + "_expenses.csv");
+
+        } catch (Exception e) {
+
+            System.out.println("Error saving file.");
+        }
+    }
+}
